@@ -2,15 +2,18 @@
 
 ## What is it?
 
-It began as an attempt at a simulator to teach others how rockets achieve liftoff and make it to space. However, keeping the simulative essence intact, it will now serve as a generator of data for a model to predict max altitude and many other labels knowing which is essential because of their importance in flight planning. 
+It is a data generator that simulates flights and generates data, which is in turn used by a model to predict max altitude and other labels that are important during the process of flight planning.
+
 
 ## Why is it?
 
 This program exists because I love rockets, and I want to share that fascination with the rest of the world. I made this to satiate my curiosity and to catch a glance of what space exploration begins with.
 
+
 ## Main functions
 
-Simulates flights under the effect of gravity, atmospheric drag, wind and atmosphere. A model is to be created which will use data from simulated flights with changing parameters to find out values like max altitude, max velocity, time of flight, etc. 
+Simulates flights under the effect of gravity, drag, wind and atmosphere in two dimensions only. The model will use data from simulated flights with changing parameters to find out values like max altitude, max velocity, time of flight, etc. 
+
 
 ## Order of things done
 
@@ -21,14 +24,8 @@ Simulates flights under the effect of gravity, atmospheric drag, wind and atmosp
 5. Added drag with drag coefficient (C<sub>D</sub>) and variable air density 
 6. Added a display with a rocket and background.
 7. Fixed bugs and added staging.
+8. Added a CSV writer to create dataset.
 
-
-## Issues faced
-
-1. Not enough thrust in comparison to rocket mass kept printing the velocity and altitude to be negative. (resolved)
-2. The rocket instantly loses fuel before any movement. (resolved)
-3. Staging. The entireity of it.
-4. Unusual velocity and altitude peaks. 
 
 
 

@@ -1,5 +1,6 @@
 # All units are SI (kg/s, kg, kg, N, m²)  
 
+payload = 17000
 class Stages:
     def __init__ (self, name, fuelrate, fuelmass, bodymass, thrust):
         self.name = name
@@ -24,18 +25,11 @@ class Rockets:
         self.stages = stages
         self.current_stage = 0
 
-
-    def crash(self):
-        print(f"{self.name} has crashed because:")
-
-    def liftoff(self):
-        print(f"{self.name} has successfully achieved liftoff!")
-
     def nofuel(self):
         print(f"{self.name} has used up all its fuel reserves.")
 
         
 
-falcon = Rockets("Falcon 9", 10.5, [fstage1, fstage2], 31700)
+falcon = Rockets("Falcon 9", 10.5, [fstage1, fstage2], 31700 + payload)
 starship = Rockets("Starship", 63.6, [ststage1, ststage2], 410000)
 saturn = Rockets("Saturn V", 80.1, [sstage1, sstage2, sstage3], 185100)

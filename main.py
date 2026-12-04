@@ -29,18 +29,21 @@ while True:
 # Defining Variables
 
 t = 0
+radius = 6371000
 x = 0
+y = radius
 h = 0
-h_max = h
+earth_x = 0
+earth_y = 0
 g0 = 9.806
 rho0 = 1.225
-radius = 6371000
 c = 0.3
-dt = 1 
+dt = 0.1 
 v_y = 0
 v_x = 0
 wind_v = random.randint(-30, 30)
 theta = math.radians(90)
+phi = math.atan2(x,y)
 turn_rate = math.radians(0.5)
 time_data = []
 altitude_data = []
@@ -51,6 +54,8 @@ drag_data = []
 range_data = []
 liftoff = True
 burnout = False
+airborne = False
+kicked = False
 
 time.sleep(1)
 
@@ -68,48 +73,69 @@ time.sleep(1)
 print ("The rocket will launch in T-minus ")
 time.sleep(1)
 
-for x in reversed(range(1, 4)):
-    print (f"{x}")
+for i in reversed(range(1, 4)):
+    print (f"{i}")
     time.sleep(1)
-# Then follows 2 different paths, where liftoff is achieved and not. 
 
-if liftoff:
-    rocket.liftoff()
-else:
-    rocket.crash()
-
-while liftoff and t<600:
+while liftoff and t < 600 :
     stage = rocket.stages[rocket.current_stage]
     if stage.fuelmass >0:
-        thrust = stage.thrust
-        stage.fuelmass = max(0, stage.fuelmass - stage.fuelrate*dt)
+        burn = min(stage.fuelmass, stage.fuelrate*dt)
+        thrust = stage.thrust * burn/(stage.fuelrate*dt)
+        stage.fuelmass -= burn
 
     else:
         thrust = 0
 
     totalmass = rocket.mass + sum(s.fuelmass for s in rocket.stages)
     rho = rho0*math.exp(-h/8500)
-    drag_y = 0.5 *rho*c*rocket.area*abs(v_y)*v_y
-    drag_x = 0.5*rho*c*rocket.area*((v_x - wind_v)*abs(v_x - wind_v))
-    g = g0*(radius / (radius + h))**2
+    wind_y = -wind_v*math.sin(phi)
+    wind_x = wind_v*math.cos(phi)
+    vrel_x = v_x - wind_x
+    vrel_y = v_y - wind_y
+    vrel = math.hypot(vrel_x, vrel_y)
+    drag_x = 0.5*rho*c*rocket.area*vrel*vrel_x
+    drag_y = 0.5*rho*c*rocket.area*vrel*vrel_y
+    g = g0*(radius / (h +radius))**2
+    gravity_x = g * x/(h + radius)
+    gravity_y = g * y/(h + radius)
 
-    Fnet_y = thrust*math.sin(theta) - totalmass*g - drag_y
-    Fnet_x = thrust*math.cos(theta) - drag_x
+    Fnet_y = thrust*math.sin(theta - phi) - drag_y - totalmass*gravity_y
+    Fnet_x = thrust*math.cos(theta - phi) - drag_x - totalmass*gravity_x
     a_y = Fnet_y/totalmass
     a_x = Fnet_x/totalmass
     v_y += a_y*dt
     v_x += a_x*dt
-    h += v_y*dt
-    h_max = max(h, h_max)
+    y += v_y*dt
     x += v_x*dt 
+    phi = math.atan2(x,y)
+    ground_range = radius*phi
+    h = math.sqrt(x**2 + y**2) - radius
     v_net = math.sqrt(v_x**2 + v_y**2)
 
-# Not realistic. Only for testing purposes.
+    if h > 10:
+        airborne = True
+
+    if h <= 0:
+        r = math.hypot(x, y)
+        v_radial = (v_x*x + v_y*y) / r        
+        if v_radial <= 0:                      
+            impact_speed = v_net
+            x *= radius / r                    
+            y *= radius / r
+            v_x = v_y = 0
+            h = 0
+            if airborne:
+                if impact_speed > 5:         
+                    print(f"Crashed at {impact_speed:.1f} m/s at t = {t:.1f} s")
+                else:
+                    print(f"Landed at {impact_speed:.1f} m/s at t = {t:.1f} s")
+                break
+
+# Not realistic, only for testing purpose - Pitch program
     
     if h > 1500 and theta > math.radians(30):
-        theta = max(math.radians(30), theta - turn_rate * dt)
-        
-    
+        theta = max(math.radians(30), theta - turn_rate * dt)      
 
     print (f"Time: {t:.1f} | "
         f"Velocity Y: {v_y:.1f} m/s | "
@@ -118,7 +144,7 @@ while liftoff and t<600:
         f"Force Y: {Fnet_y:.1f} | "
         f"Thrust: {thrust:.1f} | "
         f"Altitude: {h:.1f} | "
-        f"Range: {x:.1f} | "
+        f"Range: {ground_range:.1f} | "
         f"Remaining fuel: {stage.fuelmass:.1f} " 
     )
 
@@ -146,26 +172,16 @@ while liftoff and t<600:
     yvelocity_data.append(v_y)
     nvelocity_data.append(v_net)
     drag_data.append(drag_y)
-    range_data.append(x)
+    range_data.append(ground_range/1000)
 
 
 # Graphs
 
-plt.plot(time_data, yvelocity_data, label="Altitude")
-plt.xlabel("Time")
+plt.plot(range_data, altitude_data, label="Altitude")
+plt.xlabel("Range (km)")
 plt.ylabel("Altitude (km)")
-plt.title(f"{rocket.name}: Altitude vs Time")
+plt.title(f"{rocket.name}: Altitude vs Range")
 plt.show()
-
-
-    
-# minthrust = (stage.fuelmass + stage.bodymass)*g0
-# if thrust < minthrust:
-#     liftoff = False
-# if not liftoff:
-#     time.sleep(1)
-#     print ("You selected an improper mass/thrust ratio. The net force on rocket is 'Fnet = thrust - mg'. If thrust is less than mg, then the it will not fly as "
-#     f"there is no acceleration in upward direction. Try changing the thrust to a value higher than {minthrust:.1f} if you intend to keep the same mass.")
 
 
 
